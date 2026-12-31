@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="theme-color" content="#060a12">
+<meta name="description" content="Treasure Hunt - Treasure World: المغامرة الأولى في المعبد القديم">
+<title>TREASURE HUNT — Treasure World</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1420'/%3E%3Cpath d='M16 6l8 10-8 10-8-10z' fill='%23e8b64a'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="app">
+
+  <header id="hud">
+    <div class="hud-side">
+      <div id="hearts" class="hearts" aria-label="القلوب"></div>
+    </div>
+    <div class="hud-mid">
+      <span id="lvlTag" class="lvl-tag" dir="ltr">1/10</span>
+      <span id="timer" class="timer" dir="ltr">00:00</span>
+    </div>
+    <div class="hud-side end">
+      <div class="coin-chip" dir="ltr">
+        <i class="coin-dot" aria-hidden="true"></i>
+        <span id="coins">0</span><span class="of">/<span id="coinsTotal">0</span></span>
+      </div>
+      <button id="pauseBtn" class="icon-btn" aria-label="إيقاف مؤقت">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="cv"></canvas>
+    <div id="toast" class="toast" aria-live="polite"></div>
+
+    <div id="overlay" class="overlay">
+      <div class="card" id="card-start">
+        <p class="eyebrow">تريجر وورلد · تلات عوالم</p>
+        <h1 class="title">TREASURE<br>HUNT</h1>
+        <p class="lead">تلات عوالم: معبد، صحراء، وجليد. اختار عالمك وابدأ.</p>
+        <ul class="legend">
+          <li><b>← →</b> أو <b>WASD</b> للحركة</li>
+          <li><b>مسافة</b> للقفز</li>
+          <li><b>E</b> للتفاعل مع اللي يلمع</li>
+        </ul>
+        <button class="btn primary" id="startBtn">ابدأ المغامرة</button>
+        <p class="fine">أفضل وقت: <bdi id="bestTime">—</bdi></p>
+        <p class="fine" id="walletLine" hidden></p>
+      </div>
+
+      <div class="card" id="card-win" hidden>
+        <p class="eyebrow">خرجت من المعبد</p>
+        <h2 class="card-title">وصلت!</h2>
+        <div class="stars" id="winStars" aria-label="النجوم"></div>
+        <dl class="stats">
+          <div><dt>الوقت</dt><dd id="winTime">00:00</dd></div>
+          <div><dt>العملات</dt><dd id="winCoins" dir="ltr">0</dd></div>
+          <div><dt>الكنز</dt><dd id="winTreasure">—</dd></div>
+        </dl>
+        <p class="note" id="winNote"></p>
+        <button class="btn primary" id="winNext">المرحلة الجاية</button>
+        <button class="btn ghost" id="winAgain">العب تاني</button>
+        <button class="btn ghost" id="winSelect">المراحل</button>
+        <button class="btn ghost" id="winWorlds">العوالم</button>
+        <p class="fine">أفضل وقت: <bdi id="bestTime2">—</bdi></p>
+      </div>
+
+      <div class="card" id="card-lose" hidden>
+        <p class="eyebrow">انتهت المحاولة</p>
+        <h2 class="card-title blood">خسرت</h2>
+        <p class="lead" id="loseReason">القلوب خلصت.</p>
+        <button class="btn primary" id="loseAgain">حاول تاني</button>
+        <button class="btn ghost" id="loseSelect">المراحل</button>
+        <button class="btn ghost" id="loseWorlds">العوالم</button>
+      </div>
+
+      <div class="card card-select" id="card-select" hidden>
+        <p class="eyebrow" id="selectEyebrow">العالم الأول · المعبد القديم</p>
+        <h2 class="card-title" id="selectTitle">المراحل</h2>
+        <div id="levelGrid" class="level-grid"></div>
+        <button class="btn ghost" id="selectClose">رجوع</button>
+      </div>
+
+      <div class="card card-worlds" id="card-worlds" hidden>
+        <p class="eyebrow">تريجر وورلد</p>
+        <h2 class="card-title">العوالم</h2>
+        <div id="worldGrid" class="world-grid"></div>
+        <button class="btn ghost" id="worldsClose">رجوع</button>
+      </div>
+
+      <div class="card" id="card-pause" hidden>
+        <p class="eyebrow">وقفة</p>
+        <h2 class="card-title">متوقف</h2>
+        <button class="btn primary" id="resumeBtn">كمّل</button>
+        <button class="btn ghost" id="restartBtn">ابدأ من الأول</button>
+      </div>
+    </div>
+  </main>
+
+  <p id="deckHint">◀ ▶ حركة &nbsp;·&nbsp; ▲ قفز &nbsp;·&nbsp; E تفاعل</p>
+
+  <div id="rotate" class="rotate" hidden>
+    <div class="rotate-box">
+      <svg class="phone-icon" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="22" y="10" width="20" height="44" rx="4" fill="none" stroke="#e8b64a" stroke-width="3"/>
+        <line x1="28" y1="47" x2="36" y2="47" stroke="#e8b64a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M50 18a20 20 0 0 1 2 22" fill="none" stroke="#ffd97a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M52 34l-1 8-8-3" fill="none" stroke="#ffd97a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <p class="rotate-title">لف الموبايل</p>
+      <p class="rotate-sub">اللعبة بتشتغل بالعرض</p>
+    </div>
+  </div>
+
+  <nav id="pads" aria-hidden="true">
+    <div class="pad-group move">
+      <button class="pad" data-act="left" aria-label="يسار">◀</button>
+      <button class="pad" data-act="right" aria-label="يمين">▶</button>
+    </div>
+    <div class="pad-group action">
+      <button class="pad small" data-act="interact" aria-label="تفاعل">E</button>
+      <button class="pad jump" data-act="jump" aria-label="قفز">▲</button>
+    </div>
+  </nav>
+
+</div>
+<script src="game.js"></script>
+</body>
+</html>

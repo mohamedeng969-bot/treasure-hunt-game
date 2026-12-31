@@ -1,6 +1,6 @@
 # Treasure Hunt
 
-A small browser game in Arabic with three themed worlds: an old temple (platforming), a lost desert (puzzles) and a frozen kingdom (maze). Three worlds with ten levels each, coins to collect, hearts to lose, a timer and a best-time record.
+A small browser game in Arabic with three themed worlds: an old temple (platforming), a lost desert (puzzles) and a frozen kingdom (maze). Ten levels in each world, coins to collect, hearts to lose, a timer and a best-time record.
 
 **Play it:** https://mohamedeng969-bot.github.io/treasure-hunt-game/
 

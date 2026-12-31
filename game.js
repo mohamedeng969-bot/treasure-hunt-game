@@ -326,6 +326,7 @@ function resize() {
   view.visH = view.h / view.scale;
   buildGradients();
   ctx.imageSmoothingEnabled = true;
+  padGeom = undefined;
 }
 addEventListener('resize', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 120));
@@ -735,6 +736,7 @@ function startLevel(i) {
   setPadMode();
   syncHud();
   if (elToast) elToast.classList.toggle('low', MODE !== 'platform');
+  if (MODE !== 'platform' && elToast) elToast.classList.remove('on');
 }
 function startRun() { startLevel(levelIndex); }
 function syncLevelTag() {
@@ -1312,7 +1314,7 @@ function drawParticles() {
 }
 
 function drawOverlayEffects() {
-  const s = view.scale * view.dpr;
+  const s = view.dpr;
   ctx.setTransform(s, 0, 0, s, 0, 0);
   // dust motes (screen space, drifting)
   for (let i = 0; i < dust.length; i++) {
@@ -1650,20 +1652,60 @@ function puzzleStars() {
   return 1;
 }
 
+function pzBands() {
+  const spec = PZ.spec;
+  const badge = !!(spec && spec.type === 'match');
+  const hint = 22;                       // rule line
+  const band = badge ? 66 : 8;           // reserved for the reference seal
+  const top = hint + band;
+  const padX = 12;
+  const padB = IS_TOUCH ? 84 : 16;       // keep clear of the on-screen buttons
+  return { top: top, padX: padX, padB: padB, badge: badge, hintY: 15, badgeY: hint + band / 2 };
+}
+
+let padGeom;
+function padBand() {
+  if (padGeom === undefined) {
+    padGeom = null;
+    if (IS_TOUCH) {
+      const cvr = cv.getBoundingClientRect();
+      let top = Infinity, wmax = 0;
+      Array.prototype.forEach.call(document.querySelectorAll('.pad'), function (el) {
+        const r = el.getBoundingClientRect();
+        if (!r.width) return;
+        top = Math.min(top, r.top - cvr.top);
+        wmax = Math.max(wmax, r.width);
+      });
+      if (isFinite(top)) padGeom = { top: top, width: wmax };
+    }
+  }
+  return padGeom;
+}
+
 function pzLayout() {
   const spec = PZ.spec;
-  const top = 42, pad = 10;
-  const availW = Math.max(80, view.w - pad * 2), availH = Math.max(80, view.h - top - pad);
-  let cw = availW / spec.w, ch = availH / spec.h;
-  const cap = 1.35;
-  if (cw > ch * cap) cw = ch * cap;
-  else if (ch > cw * cap) ch = cw * cap;
-  const gw = cw * spec.w, gh = ch * spec.h;
-  return {
-    cw: cw, ch: ch, cell: Math.min(cw, ch),
-    x0: (view.w - gw) / 2, y0: top + (availH - gh) / 2,
-    w: spec.w, h: spec.h
+  const B = pzBands();
+  const pads = padBand();
+  const build = function (padB) {
+    const availW = Math.max(60, view.w - B.padX * 2);
+    const availH = Math.max(60, view.h - B.top - padB);
+    let cw = availW / spec.w, ch = availH / spec.h;
+    const cap = 1.35;
+    if (cw > ch * cap) cw = ch * cap;
+    else if (ch > cw * cap) ch = cw * cap;
+    const gw = cw * spec.w, gh = ch * spec.h;
+    return {
+      cw: cw, ch: ch, cell: Math.min(cw, ch), gw: gw, gh: gh,
+      x0: (view.w - gw) / 2, y0: B.top + (availH - gh) / 2,
+      w: spec.w, h: spec.h
+    };
   };
+  let L = build(16);
+  if (pads) {
+    const clearOfPads = L.gw <= view.w - 2 * (pads.width + 22);
+    if (!clearOfPads) L = build(Math.max(16, view.h - pads.top + 8));
+  }
+  return L;
 }
 
 function pzCellAt(x, y) {
@@ -1689,7 +1731,7 @@ function clearCanvas(color) {
 }
 
 function drawPuzzle() {
-  const s = view.scale * view.dpr;
+  const s = view.dpr;
   clearCanvas('#2a1a0c');
   ctx.setTransform(s, 0, 0, s, 0, 0);
   const spec = PZ.spec;
@@ -1728,7 +1770,7 @@ function drawPuzzle() {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(255,225,170,0.82)';
   ctx.font = '700 13px ' + FONT;
-  ctx.fillText(spec.hint, view.w / 2, 16);
+  ctx.fillText(spec.hint, view.w / 2, pzBands().hintY);
   ctx.restore();
 
   const shake = PZ.shake * 6;
@@ -1736,13 +1778,29 @@ function drawPuzzle() {
 
   // seal target for match levels
   if (spec.type === 'match') {
+    const B = pzBands();
+    const bw = 64, bh = 56;
     ctx.save();
-    ctx.translate(view.w - 40, 20);
-    ctx.fillStyle = 'rgba(232,180,92,0.14)';
-    rr(-19, -16, 38, 32, 8); ctx.fill();
-    ctx.strokeStyle = 'rgba(232,180,92,0.55)'; ctx.lineWidth = 1.2;
-    rr(-19, -16, 38, 32, 8); ctx.stroke();
-    drawGlyph(ctx, PZ.target, 11, '#ffd98a', 0);
+    ctx.translate(view.w / 2, B.badgeY + ox * 0.4);
+    // soft glow behind the badge
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    drawGlow(glowGold, 0, 0, 52, 0.5);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(232,180,92,0.16)';
+    rr(-bw / 2, -bh / 2, bw, bh, 11); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,205,120,0.85)'; ctx.lineWidth = 1.8;
+    rr(-bw / 2, -bh / 2, bw, bh, 11); ctx.stroke();
+    drawGlyph(ctx, PZ.target, 18, '#ffe7a8', 0);
+    ctx.restore();
+    // label beside the badge, in the site's own type
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 12.5px ' + FONT;
+    ctx.fillStyle = 'rgba(255,225,170,0.85)';
+    ctx.fillText('الختم الكبير', view.w / 2 - bw / 2 - 10, B.badgeY);
     ctx.restore();
   }
 
@@ -1948,7 +2006,7 @@ function mazeStars() {
 }
 
 function drawMaze() {
-  const s = view.scale * view.dpr;
+  const s = view.dpr;
   clearCanvas('#08131c');
   ctx.setTransform(s, 0, 0, s, 0, 0);
   const m = MZ.m;
